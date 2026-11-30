@@ -41,9 +41,8 @@ type ErrorDetail struct {
 	Message string `json:"message"`
 }
 
-// NewRouter builds the HTTP handler for the API. If static is non-nil it is
-// mounted at "/" to serve the frontend bundle.
-func NewRouter(logger *slog.Logger, static http.Handler) http.Handler {
+// NewRouter builds the HTTP handler for the API.
+func NewRouter(logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
 	mux.HandleFunc("GET /api/v1/operations", handleListOperations)
@@ -52,12 +51,10 @@ func NewRouter(logger *slog.Logger, static http.Handler) http.Handler {
 	// catch requests whose method did not match.
 	mux.HandleFunc("/api/v1/operations", methodNotAllowed("GET, HEAD"))
 	mux.HandleFunc("/api/v1/operations/{operation}", methodNotAllowed("POST"))
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+	// Everything else gets a JSON 404 rather than net/http's plain-text one.
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "endpoint not found")
 	})
-	if static != nil {
-		mux.Handle("/", static)
-	}
 	return chain(mux, recoverer(logger), requestLogger(logger), cors)
 }
 

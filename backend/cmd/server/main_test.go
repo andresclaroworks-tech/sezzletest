@@ -29,7 +29,7 @@ func TestRunShutsDownOnCancel(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	done := make(chan error, 1)
 	go func() {
-		done <- run(ctx, logger, fakeEnv(map[string]string{"PORT": "0", "STATIC_DIR": t.TempDir()}))
+		done <- run(ctx, logger, fakeEnv(map[string]string{"PORT": "0"}))
 	}()
 
 	time.Sleep(50 * time.Millisecond)

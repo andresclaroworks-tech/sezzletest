@@ -22,7 +22,7 @@ Supported operations: **add, subtract, multiply, divide**, plus **power, square 
 │   └── internal/
 │       ├── calculator/           pure domain logic + sentinel errors (no HTTP)
 │       └── api/                  routing, JSON decoding/validation, error mapping,
-│                                 middleware (logging, CORS, panic recovery), SPA handler
+│                                 middleware (logging, CORS, panic recovery)
 ├── frontend/                     React 19 + TypeScript + Vite
 │   └── src/
 │       ├── api/client.ts         typed API client (fetch injected for testing)
@@ -35,7 +35,6 @@ Supported operations: **add, subtract, multiply, divide**, plus **power, square 
 ├── frontend/nginx.conf           serves the SPA and proxies /api → api service
 ├── docker-compose.yml            production: api + web (nginx), two services
 ├── docker-compose.dev.yml        development: Go + Vite dev server, live sync
-├── Dockerfile                    alternative: single image, Go serves UI + API
 ├── Makefile                      shortcuts for the commands below
 └── docs/COVERAGE.md              latest coverage numbers
 ```
@@ -46,7 +45,7 @@ Supported operations: **add, subtract, multiply, divide**, plus **power, square 
 | ------- | ------- | --------------------- |
 | Go      | 1.24+   | backend               |
 | Node.js | 20+     | frontend (npm)        |
-| Docker  | any     | optional, all-in-one  |
+| Docker  | recent Compose v2+ (tested config with v5) | optional, runs everything |
 
 > If `npm` isn't on your PATH but Node's `corepack` is, use `corepack npm@10` wherever this README says `npm` (for the Makefile: `make NPM="corepack npm@10" …`).
 
@@ -100,15 +99,6 @@ The dev services use `pull_policy: build` and `initial_sync: true`. Each `watch`
 
 Makefile shortcuts: `make compose-up`, `make compose-down`, `make compose-dev`, `make compose-dev-down`.
 
-### Single container (alternative)
-
-The root `Dockerfile` bundles everything into one image, where the Go binary serves both the API and the built UI. It's handy for hosts that run a single container:
-
-```bash
-docker build -t calculator .
-docker run --rm -p 8080:8080 calculator      # http://localhost:8080
-```
-
 ## Running locally without Docker
 
 Use two terminals.
@@ -135,7 +125,6 @@ Then open <http://localhost:5173>. The Vite dev server proxies `/api` to `http:/
 | Variable              | Where    | Default                 | Purpose                                                            |
 | --------------------- | -------- | ----------------------- | ------------------------------------------------------------------ |
 | `PORT`                | backend  | `8080`                  | HTTP listen port                                                   |
-| `STATIC_DIR`          | backend  | _(unset)_               | If set, serves the built SPA from this directory at `/`            |
 | `HOST_PORT`           | compose  | `8080`                  | Host port for `web` (production compose)                           |
 | `WEB_PORT`/`API_PORT` | compose  | `5173` / `8080`         | Host ports for the dev compose services                            |
 | `API_PROXY_TARGET`    | frontend | `http://localhost:8080` | Where the Vite dev server proxies `/api`                           |
@@ -144,10 +133,11 @@ Then open <http://localhost:5173>. The Vite dev server proxies `/api` to `http:/
 ### Production build without Docker
 
 ```bash
-cd frontend && npm ci && npm run build           # → frontend/dist
+cd frontend && npm ci && npm run build           # → frontend/dist (static files)
 cd ../backend && go build -o bin/server ./cmd/server
-STATIC_DIR=../frontend/dist ./bin/server          # http://localhost:8080
 ```
+
+Serve `frontend/dist` from any static web server that forwards `/api/` to the Go binary. [frontend/nginx.conf](frontend/nginx.conf) is a ready-made example.
 
 ---
 
@@ -169,7 +159,7 @@ npm run coverage            # text summary + HTML in frontend/coverage/index.htm
 
 Or with Make: `make test` and `make coverage`.
 
-Latest results are in [docs/COVERAGE.md](docs/COVERAGE.md). In short: **backend 93.3%** of statements (`internal/api` 100%, `internal/calculator` 97.9%), **frontend 99.6%** of lines.
+Latest results are in [docs/COVERAGE.md](docs/COVERAGE.md). In short: **backend 92.8%** of statements (`internal/api` 100%, `internal/calculator` 97.9%), **frontend 99.6%** of lines.
 
 What is tested:
 
@@ -310,14 +300,14 @@ Every error uses the same envelope, with a stable machine-readable `code`:
 - **Display formatting.** Results are rounded to 12 significant digits for display, so `0.1 + 0.2` shows `0.3`, and very large or small magnitudes switch to scientific notation. The text shrinks as a number grows, so it always fits. A result reused as an operand keeps its full precision; only its display is rounded.
 - **Robustness.** Keys pressed while a request is in flight are ignored, so the operand order can't get scrambled. The exception is AC, which aborts the request, and a late answer is discarded. Network failures and non-JSON responses are shown as readable errors, and the next digit starts over.
 - **Accessibility and responsiveness.** Every key is a real `<button>` with an accessible name ("Multiply", "Square root"). Operators expose `aria-pressed`, the result is an `aria-live` region, errors use `role="alert"`, and focus rings are visible. On mobile, keys are large touch targets with no double-tap zoom, and the history moves below the keypad. Dark mode follows the system setting.
-- **One origin in every environment.** The browser always calls relative `/api/...` URLs. In development the Vite proxy forwards them, and in production nginx does (or the Go server itself, in the single-container image). So CORS never comes into play and the same build works everywhere.
+- **One origin in every environment.** The browser always calls relative `/api/...` URLs. In development the Vite proxy forwards them, and in production nginx does. So CORS never comes into play and the same build works everywhere.
 
 **Deployment**
 
 - **Two services in production.** nginx is very good at static files (compression, long-lived caching of hashed assets, an SPA fallback), while the Go service stays focused on the API. They can be scaled and redeployed independently, and the API isn't exposed outside the compose network. nginx resolves `api` at request time through Docker's DNS, so it starts even while the API is down and follows the API if it is recreated with a new IP.
 - **One Dockerfile per service, with `dev` and `runtime` stages.** Dev and prod compose build from the same files, so the toolchain versions can't drift. Runtime images are minimal and non-root: `distroless/static` for Go and `nginx-unprivileged` for the UI.
 - **Dev uses `docker compose watch`** rather than bind mounts. It avoids `node_modules` and file-ownership clashes between host and container, and it can tell which changes need a sync, a restart or a rebuild.
-- **The single-image `Dockerfile` is kept** for platforms that run a single container.
+- **The Go service is API-only.** It doesn't serve static files. Each tier does one job, and nginx owns everything related to the browser (caching, compression, security headers, the SPA fallback).
 
 ## Assumptions
 

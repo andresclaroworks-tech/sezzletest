@@ -6,34 +6,33 @@ Generated on 2026-11-30. To regenerate, run `make coverage` (or the commands in 
 
 | Layer    | Tests | Statement coverage |
 | -------- | ----- | ------------------ |
-| Backend  | Go `testing` + `httptest` | **93.3%** |
+| Backend  | Go `testing` + `httptest` | **92.8%** |
 | Frontend | Vitest + Testing Library (107 tests) | **98.14%** (99.56% lines) |
 
 ## Backend (`go tool cover -func`)
 
 ```
-cmd/server/main.go:19:			main			0.0%
-cmd/server/main.go:42:			run			100.0%
-cmd/server/main.go:82:			healthcheck		100.0%
-cmd/server/main.go:95:			envOr			100.0%
-internal/api/handler.go:46:		NewRouter		100.0%
-internal/api/handler.go:64:		methodNotAllowed	100.0%
-internal/api/handler.go:72:		handleHealth		100.0%
-internal/api/handler.go:76:		handleListOperations	100.0%
-internal/api/handler.go:80:		handleCalculate		100.0%
-internal/api/handler.go:114:		badRequest		100.0%
-internal/api/handler.go:120:		decodeOperands		100.0%
-internal/api/handler.go:158:		describeDecodeError	100.0%
-internal/api/handler.go:183:		expectedType		100.0%
-internal/api/handler.go:190:		mapDomainError		100.0%
-internal/api/handler.go:209:		writeJSON		100.0%
-internal/api/handler.go:215:		writeError		100.0%
+cmd/server/main.go:18:			main			0.0%
+cmd/server/main.go:41:			run			100.0%
+cmd/server/main.go:75:			healthcheck		100.0%
+cmd/server/main.go:88:			envOr			100.0%
+internal/api/handler.go:45:		NewRouter		100.0%
+internal/api/handler.go:61:		methodNotAllowed	100.0%
+internal/api/handler.go:69:		handleHealth		100.0%
+internal/api/handler.go:73:		handleListOperations	100.0%
+internal/api/handler.go:77:		handleCalculate		100.0%
+internal/api/handler.go:111:		badRequest		100.0%
+internal/api/handler.go:117:		decodeOperands		100.0%
+internal/api/handler.go:155:		describeDecodeError	100.0%
+internal/api/handler.go:180:		expectedType		100.0%
+internal/api/handler.go:187:		mapDomainError		100.0%
+internal/api/handler.go:206:		writeJSON		100.0%
+internal/api/handler.go:212:		writeError		100.0%
 internal/api/middleware.go:12:		chain			100.0%
 internal/api/middleware.go:20:		recoverer		100.0%
 internal/api/middleware.go:39:		WriteHeader		100.0%
 internal/api/middleware.go:44:		requestLogger		100.0%
 internal/api/middleware.go:63:		cors			100.0%
-internal/api/static.go:14:		SPAHandler		100.0%
 internal/calculator/calculator.go:67:	Operations		100.0%
 internal/calculator/calculator.go:77:	Lookup			100.0%
 internal/calculator/calculator.go:84:	Evaluate		93.8%
@@ -44,7 +43,7 @@ internal/calculator/calculator.go:123:	Divide			100.0%
 internal/calculator/calculator.go:133:	Power			100.0%
 internal/calculator/calculator.go:145:	Sqrt			100.0%
 internal/calculator/calculator.go:153:	Percentage		100.0%
-total:									(statements)		93.3%
+total:									(statements)		92.8%
 ```
 
 ## Frontend (`vitest --coverage`, v8)

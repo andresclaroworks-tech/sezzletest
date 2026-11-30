@@ -1,9 +1,8 @@
 # Override if npm is not on PATH, e.g. `make NPM="corepack npm@10" test`
 NPM ?= npm
-IMAGE ?= calculator
 
 .PHONY: install dev-backend dev-frontend test test-backend test-frontend \
-	    coverage coverage-backend coverage-frontend build docker-build docker-run \
+	    coverage coverage-backend coverage-frontend build \
 	    compose-up compose-down compose-dev compose-dev-down clean
 
 install:
@@ -38,12 +37,6 @@ coverage-frontend:
 build:
 	cd frontend && $(NPM) run build
 	cd backend && CGO_ENABLED=0 go build -o bin/server ./cmd/server
-
-docker-build:
-	docker build -t $(IMAGE) .
-
-docker-run: docker-build
-	docker run --rm -p 8080:8080 $(IMAGE)
 
 compose-up:
 	docker compose up --build -d

@@ -1,5 +1,4 @@
-// Command server runs the calculator REST API and, optionally, serves the
-// built frontend from STATIC_DIR.
+// Command server runs the calculator REST API.
 package main
 
 import (
@@ -42,15 +41,9 @@ func main() {
 func run(ctx context.Context, logger *slog.Logger, getenv func(string) string) error {
 	addr := ":" + envOr(getenv, "PORT", "8080")
 
-	var static http.Handler
-	if dir := getenv("STATIC_DIR"); dir != "" {
-		static = api.SPAHandler(os.DirFS(dir))
-		logger.Info("serving frontend", "dir", dir)
-	}
-
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.NewRouter(logger, static),
+		Handler:           api.NewRouter(logger),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

@@ -8,16 +8,11 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"testing/fstest"
 )
 
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	static := SPAHandler(fstest.MapFS{
-		"index.html":    {Data: []byte("<html>app</html>")},
-		"assets/app.js": {Data: []byte("console.log(1)")},
-	})
-	srv := httptest.NewServer(NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)), static))
+	srv := httptest.NewServer(NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil))))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -186,16 +181,13 @@ func TestCORSPreflight(t *testing.T) {
 	}
 }
 
-func TestStaticFallsBackToIndex(t *testing.T) {
+func TestUnknownPathsReturnJSON404(t *testing.T) {
 	srv := newTestServer(t)
-	for path, want := range map[string]string{
-		"/":              "<html>app</html>",
-		"/some/route":    "<html>app</html>",
-		"/assets/app.js": "console.log(1)",
-	} {
+	for _, path := range []string{"/", "/index.html", "/api/v2/nothing"} {
 		resp, body := do(t, srv, http.MethodGet, path, "", "")
-		if resp.StatusCode != http.StatusOK || string(body) != want {
-			t.Errorf("GET %s = %d %q, want %q", path, resp.StatusCode, body, want)
+		var got ErrorBody
+		if resp.StatusCode != http.StatusNotFound || json.Unmarshal(body, &got) != nil || got.Error.Code != "not_found" {
+			t.Errorf("GET %s = %d %s, want JSON 404 not_found", path, resp.StatusCode, body)
 		}
 	}
 }

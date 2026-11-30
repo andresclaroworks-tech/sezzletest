@@ -12,7 +12,7 @@ export default function App({ client }: Props) {
     <main className="app">
       <header className="app__header">
         <h1>Calculator</h1>
-        <p>Every result is computed by the Go REST API!!!</p>
+        <p>Type with the keypad or your keyboard. Results come from the Go API.</p>
       </header>
       <Calculator client={api} />
     </main>
