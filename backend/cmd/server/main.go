@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/example/calculator/internal/api"
+	"github.com/andresclaroworks-tech/sezzletest/backend/internal/api"
 )
 
 func main() {

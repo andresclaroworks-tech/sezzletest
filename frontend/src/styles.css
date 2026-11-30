@@ -3,7 +3,7 @@
   --surface: #ffffff;
   --surface-muted: #f6f8fb;
   --text: #0f172a;
-  --text-muted: #64748b;
+  --text-muted: #5b6b82; /* ≥4.5:1 (WCAG AA) on --bg, --surface and --surface-muted */
   --border: #e2e8f0;
 
   --key-digit: #ffffff;

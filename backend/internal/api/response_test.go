@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/example/calculator/internal/calculator"
+	"github.com/andresclaroworks-tech/sezzletest/backend/internal/calculator"
 )
 
 func TestFromDomainError(t *testing.T) {

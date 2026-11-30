@@ -13,7 +13,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/example/calculator/internal/calculator"
+	"github.com/andresclaroworks-tech/sezzletest/backend/internal/calculator"
 )
 
 // CalculationResponse is returned on a successful calculation.

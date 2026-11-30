@@ -61,8 +61,8 @@ Supported operations: **add, subtract, multiply, divide**, plus **power, square 
 
 ```bash
 # 1. Get the code
-git clone <repository-url> calculator
-cd calculator
+git clone https://github.com/andresclaroworks-tech/sezzletest.git
+cd sezzletest
 
 # 2. Install dependencies
 cd frontend && npm ci && cd ..     # frontend: exact versions from package-lock.json

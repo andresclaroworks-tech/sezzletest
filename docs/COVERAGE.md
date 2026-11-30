@@ -16,16 +16,16 @@ cmd/server/main.go:18:			main			0.0%
 cmd/server/main.go:41:			run			100.0%
 cmd/server/main.go:75:			healthcheck		100.0%
 cmd/server/main.go:88:			envOr			100.0%
-internal/api/decode.go:29:		decodeOperands		100.0%
-internal/api/decode.go:72:		describeDecodeError	88.9%
-internal/api/decode.go:98:		describeTypeError	88.9%
-internal/api/decode.go:119:		truncate		100.0%
-internal/api/handler.go:27:		NewRouter		100.0%
-internal/api/handler.go:43:		methodNotAllowed	100.0%
-internal/api/handler.go:51:		handleHealth		100.0%
-internal/api/handler.go:55:		handleListOperations	100.0%
-internal/api/handler.go:59:		handleCalculate		100.0%
-internal/api/handler.go:87:		operationNames		100.0%
+internal/api/decode.go:29:			decodeOperands		100.0%
+internal/api/decode.go:72:			describeDecodeError	88.9%
+internal/api/decode.go:98:			describeTypeError	88.9%
+internal/api/decode.go:119:			truncate		100.0%
+internal/api/handler.go:27:			NewRouter		100.0%
+internal/api/handler.go:43:			methodNotAllowed	100.0%
+internal/api/handler.go:51:			handleHealth		100.0%
+internal/api/handler.go:55:			handleListOperations	100.0%
+internal/api/handler.go:59:			handleCalculate		100.0%
+internal/api/handler.go:87:			operationNames		100.0%
 internal/api/middleware.go:12:		chain			100.0%
 internal/api/middleware.go:20:		recoverer		100.0%
 internal/api/middleware.go:39:		WriteHeader		100.0%
@@ -46,7 +46,7 @@ internal/calculator/calculator.go:123:	Divide			100.0%
 internal/calculator/calculator.go:133:	Power			100.0%
 internal/calculator/calculator.go:145:	Sqrt			100.0%
 internal/calculator/calculator.go:153:	Percentage		100.0%
-total:									(statements)		92.6%
+total:												(statements)		92.6%
 ```
 
 ## Frontend (`vitest --coverage`, v8)
