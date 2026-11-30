@@ -10,7 +10,12 @@ interface KeyDef {
   className?: string;
 }
 
-const digit = (d: string): KeyDef => ({ key: { type: 'digit', digit: d }, label: d, ariaLabel: d, variant: 'digit' });
+const digit = (d: string): KeyDef => ({
+  key: { type: 'digit', digit: d },
+  label: d,
+  ariaLabel: d,
+  variant: 'digit',
+});
 const op = (o: BinaryOp, label: string, ariaLabel: string): KeyDef => ({
   key: { type: 'operator', op: o },
   label,
@@ -30,9 +35,17 @@ const KEYS: KeyDef[] = [
   { key: { type: 'sign' }, label: '±', ariaLabel: 'Toggle sign', variant: 'fn' },
   op('multiply', '×', 'Multiply'),
 
-  digit('7'), digit('8'), digit('9'), op('subtract', '−', 'Subtract'),
-  digit('4'), digit('5'), digit('6'), op('add', '+', 'Add'),
-  digit('1'), digit('2'), digit('3'),
+  digit('7'),
+  digit('8'),
+  digit('9'),
+  op('subtract', '−', 'Subtract'),
+  digit('4'),
+  digit('5'),
+  digit('6'),
+  op('add', '+', 'Add'),
+  digit('1'),
+  digit('2'),
+  digit('3'),
   { key: { type: 'equals' }, label: '=', ariaLabel: 'Equals', variant: 'equals', className: 'key--tall' },
   { ...digit('0'), className: 'key--wide' },
   { key: { type: 'decimal' }, label: '.', ariaLabel: 'Decimal point', variant: 'digit' },
@@ -48,11 +61,11 @@ interface Props {
 
 export function Keypad({ onPress, activeOp, flashId }: Props) {
   return (
-    <div className="keypad" role="group" aria-label="Keypad">
+    <div className="keypad" role="group" aria-label="Keypad" data-keypad>
       {KEYS.map((def) => {
         const id = keyId(def.key);
         const isOp = def.key.type === 'operator';
-        const active = isOp && def.key.type === 'operator' && def.key.op === activeOp;
+        const active = def.key.type === 'operator' && def.key.op === activeOp;
         const classes = [
           'key',
           `key--${def.variant}`,

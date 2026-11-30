@@ -12,6 +12,14 @@ interface Props {
 
 const FLASH_MS = 120;
 
+function isControlOutsideKeypad(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest('button, a, summary, input, textarea, select') !== null &&
+    target.closest('[data-keypad]') === null
+  );
+}
+
 export function Calculator({ client }: Props) {
   const calc = useCalculator(client);
   const { press, paste } = calc;
@@ -21,10 +29,15 @@ export function Calculator({ client }: Props) {
   // Physical keyboard support, active anywhere on the page.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return; // leave shortcuts (copy/paste/...) alone
+      // Leave browser shortcuts (copy/paste/...) and IME composition alone.
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       const key = keyFromKeyboard(e.key);
       if (!key) return;
-      // Stops Enter from also "clicking" a focused button, "/" from opening quick-find, etc.
+      // Enter on a focused control outside the keypad (a history entry, the
+      // shortcuts toggle) must activate that control, not mean "=".
+      if (e.key === 'Enter' && isControlOutsideKeypad(e.target)) return;
+      // Stops Enter from also "clicking" a focused keypad button, "/" from
+      // opening quick-find, etc.
       e.preventDefault();
       void press(key);
       setFlashId(keyId(key));
@@ -53,7 +66,7 @@ export function Calculator({ client }: Props) {
       <div className="card">
         <Display state={state} loading={calc.loading} />
         {calc.notice && (
-          <p className="notice" role="status">
+          <p className="notice" role="alert">
             {calc.notice}
           </p>
         )}

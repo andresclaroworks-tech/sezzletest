@@ -12,7 +12,11 @@ export default function App({ client }: Props) {
     <main className="app">
       <header className="app__header">
         <h1>Calculator</h1>
-        <p>Type with the keypad or your keyboard. Results come from the Go API.</p>
+        <p>
+          <span className="hint-pointer">Type with the keypad or your keyboard. </span>
+          <span className="hint-touch">Tap the keys to calculate. </span>
+          Results come from the Go API.
+        </p>
       </header>
       <Calculator client={api} />
     </main>

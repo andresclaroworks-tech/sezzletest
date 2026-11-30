@@ -246,7 +246,12 @@ describe('square root and percent', () => {
 });
 
 describe('errors', () => {
-  const divideRequest: CalcRequest = { operation: 'divide', operands: [1, 0], kind: 'equals', expression: '1 ÷ 0' };
+  const divideRequest: CalcRequest = {
+    operation: 'divide',
+    operands: [1, 0],
+    kind: 'equals',
+    expression: '1 ÷ 0',
+  };
 
   it('shows the error and the failed expression', () => {
     const state = fail(divideRequest, 'Cannot divide by zero.');

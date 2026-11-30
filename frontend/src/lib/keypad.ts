@@ -43,19 +43,21 @@ export interface CalcState {
   error: string | null;
 }
 
-export interface CalcRequest {
+interface BaseRequest {
   operation: OperationName;
   operands: number[];
-  /**
-   * chain:   "a op b" was completed by another operator; continue with nextOp.
-   * equals:  "a op b =" — show the final result.
-   * operand: √ or % transformed the current operand in place.
-   */
-  kind: 'chain' | 'equals' | 'operand';
-  nextOp?: BinaryOp;
   /** Human-readable form, used for the display and history. */
   expression: string;
 }
+
+/**
+ * A calculation the backend must perform, tagged with what to do with the result:
+ *   chain:   "a op b" was completed by another operator; continue with nextOp.
+ *   equals:  "a op b =" — show the final result.
+ *   operand: √ or % transformed the current operand in place.
+ */
+export type CalcRequest =
+  (BaseRequest & { kind: 'chain'; nextOp: BinaryOp }) | (BaseRequest & { kind: 'equals' | 'operand' });
 
 export interface Transition {
   state: CalcState;
@@ -91,9 +93,8 @@ export function press(state: CalcState, key: Key): Transition {
     // After an error only "start over" style keys do anything.
     switch (key.type) {
       case 'digit':
-        return press(initialState, key);
       case 'decimal':
-        return press(initialState, key);
+        return press(initialState, key); // start a fresh number
       case 'backspace':
         return { state: initialState };
       default:
@@ -132,17 +133,15 @@ export function press(state: CalcState, key: Key): Transition {
 /** Applies a successful backend result for `request`. */
 export function resolve(state: CalcState, request: CalcRequest, result: number): CalcState {
   switch (request.kind) {
-    case 'chain': {
-      const nextOp = request.nextOp ?? 'add';
+    case 'chain':
       return {
         ...state,
         value: result,
         accumulator: result,
-        pendingOp: nextOp,
+        pendingOp: request.nextOp,
         awaitingOperand: true,
-        expression: `${formatResult(result)} ${OP_SYMBOL[nextOp]}`,
+        expression: `${formatResult(result)} ${OP_SYMBOL[request.nextOp]}`,
       };
-    }
     case 'equals':
       return { ...initialState, value: result, expression: `${request.expression} =` };
     case 'operand':

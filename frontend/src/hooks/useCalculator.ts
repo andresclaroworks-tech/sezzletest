@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { friendlyMessage, type CalculatorClient } from '../api/client';
+import { friendlyMessage, isRetryable, type CalculatorClient } from '../api/client';
 import {
   fail,
   initialState,
@@ -45,10 +45,15 @@ export function useCalculator(client: CalculatorClient) {
 
   const press = useCallback(
     async (key: Key) => {
-      // Keys pressed while a calculation is in flight are ignored, except AC.
+      // Keys pressed while a calculation is in flight are ignored, except AC,
+      // which cancels it and unlocks the keypad straight away (without waiting
+      // for the cancelled request to settle).
       if (busyRef.current) {
         if (key.type !== 'clear') return;
         abortRef.current?.abort();
+        abortRef.current = null;
+        busyRef.current = false;
+        setLoading(false);
       }
       setNotice(null);
 
@@ -69,7 +74,14 @@ export function useCalculator(client: CalculatorClient) {
         );
       } catch (err) {
         if (controller.signal.aborted) return;
-        commit(fail(request, friendlyMessage(err)));
+        if (isRetryable(err)) {
+          // Nothing is wrong with the calculation, so keep it intact: the user
+          // can simply press the same key again.
+          setNotice(friendlyMessage(err));
+        } else {
+          // The calculation has no answer (e.g. ÷ 0): show it and start over.
+          commit(fail(request, friendlyMessage(err)));
+        }
       } finally {
         if (abortRef.current === controller) {
           abortRef.current = null;
@@ -93,9 +105,18 @@ export function useCalculator(client: CalculatorClient) {
   /** Validates pasted text and, if it is a number, loads it as the current operand. */
   const paste = useCallback(
     (text: string) => {
-      const parsed = parseOperand(text);
+      if (busyRef.current) {
+        setNotice('Wait for the current calculation to finish, then paste again.');
+        return;
+      }
+      const trimmed = text.trim();
+      if (trimmed === '') {
+        setNotice('Nothing to paste: the clipboard has no text.');
+        return;
+      }
+      const parsed = parseOperand(trimmed);
       if (parsed.ok) load(parsed.value);
-      else setNotice(`Can't paste "${truncate(text.trim(), 20)}": ${parsed.error.toLowerCase()}`);
+      else setNotice(`Can't paste "${truncate(trimmed, 20)}": ${parsed.error.toLowerCase()}`);
     },
     [load],
   );

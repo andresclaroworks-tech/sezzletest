@@ -1,8 +1,8 @@
 # Override if npm is not on PATH, e.g. `make NPM="corepack npm@10" test`
 NPM ?= npm
 
-.PHONY: install dev-backend dev-frontend test test-backend test-frontend \
-	    coverage coverage-backend coverage-frontend build \
+.PHONY: install dev-backend dev-frontend check lint lint-backend lint-frontend fmt \
+	    test test-backend test-frontend coverage coverage-backend coverage-frontend build \
 	    compose-up compose-down compose-dev compose-dev-down clean
 
 install:
@@ -13,6 +13,22 @@ dev-backend:
 
 dev-frontend:
 	cd frontend && $(NPM) run dev
+
+# Everything CI runs: formatting, linting, type-checking and tests.
+check: lint test
+
+lint: lint-backend lint-frontend
+
+lint-backend:
+	@cd backend && test -z "$$(gofmt -l .)" || { gofmt -l .; echo "Run: make fmt"; exit 1; }
+	cd backend && go vet ./...
+
+lint-frontend:
+	cd frontend && $(NPM) run format:check && $(NPM) run lint
+
+fmt:
+	cd backend && gofmt -w .
+	cd frontend && $(NPM) run format
 
 test: test-backend test-frontend
 

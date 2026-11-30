@@ -127,6 +127,73 @@ func TestCalculateErrors(t *testing.T) {
 	}
 }
 
+// Clients rely on error messages to fix their requests, so each kind of bad
+// input must be described accurately (not just get the right code).
+func TestInvalidDataMessages(t *testing.T) {
+	srv := newTestServer(t)
+	tests := []struct {
+		name, body, wantCode, wantMessage string
+	}{
+		{"body is an array", `[1,2]`, "invalid_json", `request body must be a JSON object like {"operands": [1, 2]}, got array`},
+		{"body is a string", `"hi"`, "invalid_json", `request body must be a JSON object like {"operands": [1, 2]}, got string`},
+		{"operands is a number", `{"operands":5}`, "invalid_operand", `"operands" must be an array of numbers, got number`},
+		{"operands is a string", `{"operands":"1,2"}`, "invalid_operand", `"operands" must be an array of numbers, got string`},
+		{"string operand", `{"operands":["1",2]}`, "invalid_operand", "each operand must be a number, got string"},
+		{"bool operand", `{"operands":[true,2]}`, "invalid_operand", "each operand must be a number, got bool"},
+		{"nested array operand", `{"operands":[[1],2]}`, "invalid_operand", "each operand must be a number, got array"},
+		{"object operand", `{"operands":[{},2]}`, "invalid_operand", "each operand must be a number, got object"},
+		{"null operand", `{"operands":[1,null]}`, "invalid_operand", "operand 1 must be a number, got null"},
+		{"overflowing operand", `{"operands":[1e400,2]}`, "invalid_operand", "operand is out of range for a 64-bit float"},
+		{"unknown field", `{"operands":[1,2],"op":"add"}`, "invalid_json", `unknown field "op"; only "operands" is allowed`},
+		{"body is JSON null", `null`, "missing_operands", `"operands" is required`},
+		{"empty operands", `{"operands":[]}`, "invalid_operand_count", "expected 2 operand(s), got 0"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			resp, body := do(t, srv, http.MethodPost, "/api/v1/operations/add", "application/json", tc.body)
+			var got ErrorBody
+			if resp.StatusCode != http.StatusBadRequest || json.Unmarshal(body, &got) != nil {
+				t.Fatalf("status = %d, body = %s", resp.StatusCode, body)
+			}
+			if got.Error.Code != tc.wantCode || got.Error.Message != tc.wantMessage {
+				t.Errorf("got %q / %q\nwant %q / %q", got.Error.Code, got.Error.Message, tc.wantCode, tc.wantMessage)
+			}
+		})
+	}
+}
+
+func TestUnknownOperationMessageIsBoundedAndHelpful(t *testing.T) {
+	srv := newTestServer(t)
+	resp, body := do(t, srv, http.MethodPost, "/api/v1/operations/"+strings.Repeat("x", 300), "application/json", `{"operands":[1,2]}`)
+	var got ErrorBody
+	if resp.StatusCode != http.StatusNotFound || json.Unmarshal(body, &got) != nil {
+		t.Fatalf("status = %d, body = %s", resp.StatusCode, body)
+	}
+	want := `unknown operation "` + strings.Repeat("x", 32) + `…"; supported: add, divide, multiply, percentage, power, sqrt, subtract`
+	if got.Error.Message != want {
+		t.Errorf("message = %q\nwant      %q", got.Error.Message, want)
+	}
+}
+
+func TestJSONResponseHeaders(t *testing.T) {
+	srv := newTestServer(t)
+	for _, tc := range []struct{ path, body string }{
+		{"/api/v1/operations/add", `{"operands":[1,2]}`},    // success
+		{"/api/v1/operations/divide", `{"operands":[1,0]}`}, // error
+	} {
+		resp, _ := do(t, srv, http.MethodPost, tc.path, "application/json", tc.body)
+		for header, want := range map[string]string{
+			"Content-Type":           "application/json",
+			"X-Content-Type-Options": "nosniff",
+			"Cache-Control":          "no-store",
+		} {
+			if got := resp.Header.Get(header); got != want {
+				t.Errorf("%s: %s = %q, want %q", tc.path, header, got, want)
+			}
+		}
+	}
+}
+
 func TestCalculateWithoutContentTypeIsAccepted(t *testing.T) {
 	srv := newTestServer(t)
 	resp, body := do(t, srv, http.MethodPost, "/api/v1/operations/add", "", `{"operands":[1,1]}`)

@@ -23,7 +23,7 @@ func recoverer(logger *slog.Logger) middleware {
 			defer func() {
 				if rec := recover(); rec != nil {
 					logger.Error("panic recovered", "panic", rec, "path", r.URL.Path)
-					writeError(w, http.StatusInternalServerError, "internal_error", "internal server error")
+					(&apiError{http.StatusInternalServerError, codeInternal, "internal server error"}).write(w)
 				}
 			}()
 			next.ServeHTTP(w, r)
@@ -40,6 +40,9 @@ func (s *statusRecorder) WriteHeader(code int) {
 	s.status = code
 	s.ResponseWriter.WriteHeader(code)
 }
+
+// Unwrap lets http.ResponseController reach the underlying writer.
+func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 func requestLogger(logger *slog.Logger) middleware {
 	return func(next http.Handler) http.Handler {
