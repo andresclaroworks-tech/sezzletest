@@ -1,0 +1,64 @@
+# Development stack: Go API and Vite dev server in separate containers, with
+# live code sync. No local Go or Node install needed.
+#
+#   docker compose -f docker-compose.dev.yml watch
+#     → UI with hot module reload: http://localhost:5173
+#     → API directly:              http://localhost:8080
+#
+# `watch` syncs edits into the containers:
+#   frontend/src, index.html, …  → synced; Vite hot-reloads the browser
+#   frontend/package*.json       → image rebuilt (dependencies changed)
+#   backend/**                   → synced; the API container restarts (go run)
+#
+# Stop with Ctrl+C, then `docker compose -f docker-compose.dev.yml down`.
+name: calculator-dev
+
+services:
+  api:
+    build:
+      context: ./backend
+      target: dev
+    pull_policy: build # rebuild on every start; never reuse a stale image
+    environment:
+      PORT: "8080"
+    ports:
+      - "${API_PORT:-8080}:8080"
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend
+          target: /src
+          initial_sync: true
+          ignore:
+            - bin/
+            - coverage.out
+            - coverage.html
+
+  web:
+    build:
+      context: ./frontend
+      target: dev
+    pull_policy: build # rebuild on every start; never reuse a stale image
+    environment:
+      # The Vite proxy forwards /api to the api service over the compose network.
+      API_PROXY_TARGET: http://api:8080
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    depends_on:
+      - api
+    develop:
+      watch:
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/package-lock.json
+        - action: sync
+          path: ./frontend
+          target: /app
+          initial_sync: true
+          ignore:
+            - node_modules/
+            - dist/
+            - coverage/
+            - package.json
+            - package-lock.json

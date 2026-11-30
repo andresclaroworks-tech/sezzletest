@@ -1,0 +1,57 @@
+# Production-like stack: two services.
+#
+#   web  nginx serving the built React app on :8080, proxying /api → api
+#   api  Go calculator service (internal only, not published to the host)
+#
+#   docker compose up --build -d     # then open http://localhost:8080
+#   HOST_PORT=3000 docker compose up --build -d
+#   docker compose ps                # both services should report (healthy)
+#   docker compose down
+#
+# For development with hot reload, see docker-compose.dev.yml.
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  api:
+    <<: *hardening
+    build:
+      context: ./backend
+      target: runtime
+    image: calculator-api:latest
+    environment:
+      PORT: "8080"
+    expose:
+      - "8080"
+    healthcheck:
+      # Distroless has no shell/curl, so the binary probes its own /healthz.
+      test: ["CMD", "/app/server", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  web:
+    <<: *hardening
+    build:
+      context: ./frontend
+      target: runtime
+    image: calculator-web:latest
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    tmpfs:
+      - /tmp # nginx pid file and temp buffers (filesystem is read-only)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/nginx-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
